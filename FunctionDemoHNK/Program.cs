@@ -16,8 +16,10 @@ builder.Services.AddOpenTelemetry()
     .UseAzureMonitorExporter();
 
 //builder.Services.Configure <BlobStorageOptions>(builder.Configuration.GetSection("nombreSeccioneneljson"));
-builder.Services.Configure <BlobStorageOptions>(builder.Configuration.GetSection(BlobStorageOptions.SectionName));
-
+builder.Services.Configure <BlobStorageOptions>(
+    options => {
+        builder.Configuration.GetSection(BlobStorageOptions.SectionName);
+        });
 
 
 builder.Build().Run();
