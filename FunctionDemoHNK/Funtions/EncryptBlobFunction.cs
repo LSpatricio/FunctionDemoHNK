@@ -1,3 +1,4 @@
+using Azure.Identity;
 using Azure.Storage.Blobs;
 using FunctionDemoHNK.Application;
 using FunctionDemoHNK.Infrastructure.KeyVault;
@@ -19,22 +20,28 @@ public class EncryptBlobFunction
     private readonly BlobStorageOptions _blobStorageOptions;
     private readonly BlobStorageService _blobService;
     private readonly EncryptionOptions _encryptionOptions;
+    private readonly BlobServiceClient _blobServiceClient;
 
-    public EncryptBlobFunction(ILogger<EncryptBlobFunction> logger, IOptions<BlobStorageOptions> blobStorageOptions, IOptions<EncryptionOptions> encryptionOptions, BlobStorageService blobService)
+
+    public EncryptBlobFunction(ILogger<EncryptBlobFunction> logger, IOptions<BlobStorageOptions> blobStorageOptions, IOptions<EncryptionOptions> encryptionOptions, BlobStorageService blobService, BlobServiceClient blobServiceClient)
     {
         _logger = logger;
         _blobStorageOptions = blobStorageOptions.Value;
         _encryptionOptions = encryptionOptions.Value;
         _blobService = blobService;
+        _blobServiceClient = blobServiceClient;
     }
 
     [Function(nameof(EncryptBlobFunction))]
-    public async Task Run([BlobTrigger("%BlobStorage:ContenedorOrigen%/{name}", Connection = "AzureWebJobsStorage")] Stream stream, string name,IDictionary<string, string> metaData)
+    public async Task Run([BlobTrigger("%BlobStorage:ContenedorOrigenEncriptacion%/{name}", Connection = "AzureWebJobsStorage")] Stream stream, string name,IDictionary<string, string> metaData)
     {
         try
 
         {
-            BlobServiceClient blobServiceClient = new BlobServiceClient(_blobService.CadCone);
+           // BlobServiceClient blobServiceClient = new BlobServiceClient(_blobService.CadCone);
+           // var blobServiceClient = new BlobServiceClient(
+    //new Uri("https://sthnkproyectodemodev.blob.core.windows.net"),
+    //new DefaultAzureCredential());
 
             if (metaData.ContainsKey("Encriptado") && metaData["Encriptado"] == "Si")
             {
@@ -47,7 +54,7 @@ public class EncryptBlobFunction
             {
 
                 // Crear el cliente de Blob Service
-
+                Console.WriteLine(_encryptionOptions.PublicKeySecretName);
                 string pgpKey = Encoding.UTF8.GetString(Convert.FromBase64String(_encryptionOptions.PublicKeySecretName));
 
                 // Convertir a MemoryStream (si necesitas trabajar con stream)
@@ -57,7 +64,7 @@ public class EncryptBlobFunction
                     await EncryptionService.EncryptCsvToStream(stream, encryptedStream, publicKey, name);
                 }
                 //Subir archivo a otro contenedor
-                BlobClient blobEncriptado = await _blobService.UploadBlobAsync(encryptedStream, blobServiceClient, $"{name}.pgp", _blobStorageOptions.ContenedorDestinoEncriptacion);
+                BlobClient blobEncriptado = await _blobService.UploadBlobAsync(encryptedStream, _blobServiceClient, $"{name}.pgp", _blobStorageOptions.ContenedorDestinoEncriptacion);
 
                 IDictionary<string, string> metaDataBlob = await _blobService.ObtenerMetadata(blobEncriptado);
 
@@ -67,7 +74,7 @@ public class EncryptBlobFunction
             }
 
             //Ajuste al metadato del csv origen
-            BlobClient blobCSVBase = await _blobService.ObtenerBlob(blobServiceClient, _blobStorageOptions.ContenedorOrigenEncriptacion, name);
+            BlobClient blobCSVBase = await _blobService.ObtenerBlob(_blobServiceClient, _blobStorageOptions.ContenedorOrigenEncriptacion, name);
 
             IDictionary<string, string> metaDataBlobCSVBase = await _blobService.ObtenerMetadata(blobCSVBase);
 

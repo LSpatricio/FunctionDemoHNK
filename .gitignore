@@ -24,7 +24,9 @@ bld/
 [Bb]in/
 [Oo]bj/
 [Ll]og/
-
+Properties/PublishProfiles/
+Properties/ServiceDependencies/
+Properties/serviceDependencies*.json
 Properties/PublishProfiles/
 Properties/ServiceDependencies/
 Properties/serviceDependencies*
